@@ -1,0 +1,46 @@
+services:
+  server:
+    build: ./server
+    container_name: movie_rag_server
+    ports:
+      - "8000:8000"
+    environment:
+      # Передаем адрес Ollama и название модели
+      - LLM_URL=http://ollama:11434/api/generate
+      - LLM_MODEL=qwen2.5:7b
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+    networks:
+      - rag_net
+    restart: unless-stopped
+
+  client:
+    build: ./client
+    container_name: movie_rag_client
+    environment:
+      - SERVER_URL=http://server:8000
+    depends_on:
+      - server
+    stdin_open: true
+    tty: true
+    networks:
+      - rag_net
+
+  # Контейнер с Ollama (нейросеть)
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - rag_net
+
+volumes:
+  hf_cache:
+  ollama_data:
+
+networks:
+  rag_net:
+    driver: bridge
